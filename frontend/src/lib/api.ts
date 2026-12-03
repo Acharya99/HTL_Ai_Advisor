@@ -1,6 +1,8 @@
 import { ChatResponse } from "./types";
 
-const BASE = "";
+const BASE = (
+  process.env.NEXT_PUBLIC_API_URL || "https://htl-ai-advisor-backend.onrender.com"
+).replace(/\/$/, "");
 
 export async function sendChat(message: string, sessionId?: string | null, quickStartPathway?: string | null): Promise<ChatResponse> {
   const res = await fetch(`${BASE}/api/chat`, {
@@ -28,10 +30,11 @@ export async function compareProductsApi(productIds: string[]) {
   return res.json();
 }
 
-export async function fetchCatalog(category?: string, search?: string) {
+export async function fetchCatalog(category?: string, search?: string, includeInactive = false) {
   const params = new URLSearchParams();
   if (category) params.set("category", category);
   if (search) params.set("search", search);
+  if (includeInactive) params.set("include_inactive", "true");
   const qs = params.toString() ? `?${params.toString()}` : "";
   const res = await fetch(`${BASE}/api/catalog${qs}`);
   if (!res.ok) throw new Error(await res.text());

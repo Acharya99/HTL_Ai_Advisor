@@ -64,14 +64,11 @@ export default function AdminDashboardPage() {
       const [an, st, cat] = await Promise.all([
         adminFetchAnalytics(tok),
         adminFetchStaged(tok),
-        fetchCatalog(undefined, undefined),
+        fetchCatalog(undefined, undefined, true),
       ]);
       setAnalytics(an);
       setStaged(st.items || []);
-      // Load active + inactive products
-      const resAll = await fetch("/api/catalog?include_inactive=true");
-      const allData = await resAll.json();
-      setProducts(allData.products || cat.products || []);
+      setProducts(cat.products || []);
     } catch {
       localStorage.removeItem("htl_admin_token");
       setToken("");
