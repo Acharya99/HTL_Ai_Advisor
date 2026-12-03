@@ -118,11 +118,11 @@ export function HandoffPanel({ sessionId, pathway, requirement }: HandoffPanelPr
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3.5">
-        <div className="text-xs font-semibold uppercase tracking-wide text-blue-900">
+      <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-4">
+        <div className="text-sm font-semibold uppercase tracking-wide text-blue-900">
           Recommended Next Step — Human Validation
         </div>
-        <p className="mt-1 text-xs leading-relaxed text-blue-950">
+        <p className="mt-1.5 text-sm leading-relaxed text-blue-950">
           Connect with HTL Co. India&apos;s technical/sales team for final product validation, compatibility checks, availability, and official quotation. Providing personal/commercial details is optional until you are ready to connect.
         </p>
       </div>
@@ -132,21 +132,21 @@ export function HandoffPanel({ sessionId, pathway, requirement }: HandoffPanelPr
         <button
           type="button"
           onClick={() => setMode("email")}
-          className={`flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-semibold transition ${
+          className={`flex items-center justify-center gap-1.5 rounded-md py-2.5 text-sm font-semibold transition ${
             mode === "email" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
           }`}
         >
-          <Mail className="h-3.5 w-3.5" />
+          <Mail className="h-4 w-4" />
           <span>Connect / Email HTL Sales</span>
         </button>
         <button
           type="button"
           onClick={() => setMode("call")}
-          className={`flex items-center justify-center gap-1.5 rounded-md py-2 text-xs font-semibold transition ${
+          className={`flex items-center justify-center gap-1.5 rounded-md py-2.5 text-sm font-semibold transition ${
             mode === "call" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
           }`}
         >
-          <PhoneCall className="h-3.5 w-3.5" />
+          <PhoneCall className="h-4 w-4" />
           <span>Request a Call</span>
         </button>
       </div>

@@ -51,18 +51,20 @@ export default function CatalogPage() {
   return (
     <div>
       {/* HTL Deep Navy Header Strip */}
-      <section className="bg-[#0D1427] px-4 py-10 text-white sm:px-6">
-        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-[#8ed1fc]">
+      <section className="relative overflow-hidden bg-[#0D1427] px-4 py-10 text-white sm:px-6">
+        <div className="htl-hero-grid pointer-events-none absolute inset-0 opacity-60" />
+        <div className="animate-ambient pointer-events-none absolute -top-20 right-10 h-56 w-96 rounded-full bg-[#3970FF]/20 blur-3xl" />
+        <div className="relative mx-auto flex w-full max-w-[1600px] flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="animate-fade-up">
+            <p className="text-sm font-medium uppercase tracking-wider text-[#8ed1fc]">
               HTL Co. India Pvt. Ltd. • Official Portfolio
             </p>
-            <h1 className="mt-1 text-2xl font-bold sm:text-3xl">
+            <h1 className="mt-1 text-3xl font-bold sm:text-4xl">
               Products, Software & Services
             </h1>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="animate-fade-up flex flex-wrap gap-2" style={{ animationDelay: "80ms" }}>
             {[
               { id: "hardware" as const, label: `Equipment (${products.length})`, icon: Cpu },
               { id: "software" as const, label: "Software & AI", icon: Code2 },
@@ -76,11 +78,11 @@ export default function CatalogPage() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveSection(tab.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition ${
-                    active ? "bg-[#3970FF] text-white" : "bg-white/10 text-slate-200 hover:bg-white/20"
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition-all duration-200 ${
+                    active ? "bg-[#3970FF] text-white shadow-sm shadow-[#3970FF]/30" : "bg-white/10 text-slate-200 hover:bg-white/20"
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5" />
+                  <Icon className="h-4 w-4" />
                   <span>{tab.label}</span>
                 </button>
               );
@@ -89,7 +91,7 @@ export default function CatalogPage() {
         </div>
       </section>
 
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <div className="mx-auto w-full max-w-[1600px] px-4 py-8 sm:px-8">
         {activeSection === "hardware" && (
           <div className="space-y-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -122,24 +124,25 @@ export default function CatalogPage() {
             </div>
 
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {filteredProducts.map((p) => (
+              {filteredProducts.map((p, idx) => (
                 <div
                   key={p.id}
-                  className="flex flex-col overflow-hidden rounded-xl border border-[#EAECF1] bg-white shadow-sm transition hover:border-[#3970FF]/50"
+                  style={{ animationDelay: `${Math.min(idx * 35, 350)}ms` }}
+                  className="group animate-fade-up flex flex-col overflow-hidden rounded-2xl border border-[#EAECF1] bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#3970FF]/50 hover:shadow-md"
                 >
-                  <div className="flex h-44 items-center justify-center border-b border-[#EAECF1] bg-[#F6F7FA] p-4">
+                  <div className="flex h-44 items-center justify-center overflow-hidden border-b border-[#EAECF1] bg-[#F6F7FA] p-4">
                     {p.image_urls?.[0] ? (
-                      <img src={p.image_urls[0]} alt={p.product_name} className="max-h-full object-contain" />
+                      <img src={p.image_urls[0]} alt={p.product_name} className="max-h-full object-contain transition-transform duration-500 group-hover:scale-105" />
                     ) : (
                       <Cpu className="h-10 w-10 text-[#878991]" />
                     )}
                   </div>
                   <div className="flex flex-1 flex-col p-5">
-                    <div className="text-xs font-medium text-[#3970FF]">
+                    <div className="text-xs font-medium text-[#3970FF] sm:text-sm">
                       {p.category} • {p.manufacturer}
                     </div>
-                    <h3 className="mt-1 text-base font-bold text-[#0D1427]">{p.product_name}</h3>
-                    <p className="mt-2 line-clamp-3 flex-1 text-xs leading-relaxed text-[#4c4c4c]">
+                    <h3 className="mt-1 text-lg font-bold text-[#0D1427] transition-colors group-hover:text-[#3970FF]">{p.product_name}</h3>
+                    <p className="mt-2 line-clamp-3 flex-1 text-sm leading-relaxed text-[#4c4c4c]">
                       {p.description}
                     </p>
                     <div className="mt-4 flex items-center justify-between border-t border-[#EAECF1] pt-3">
@@ -147,15 +150,15 @@ export default function CatalogPage() {
                         href={p.source_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-xs text-[#747474] hover:text-[#3970FF]"
+                        className="inline-flex items-center gap-1 text-xs text-[#747474] hover:text-[#3970FF] sm:text-sm"
                       >
                         <span>htlco.co.in</span>
-                        <ExternalLink className="h-3 w-3" />
+                        <ExternalLink className="h-3.5 w-3.5" />
                       </a>
                       <button
                         type="button"
                         onClick={() => setModalProduct(p)}
-                        className="rounded-lg bg-[#0D1427] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#3970FF]"
+                        className="rounded-lg bg-[#0D1427] px-4 py-2 text-xs font-medium text-white transition hover:bg-[#3970FF] sm:text-sm"
                       >
                         View Details
                       </button>

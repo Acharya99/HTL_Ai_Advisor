@@ -227,3 +227,18 @@ def test_direct_machine_name_lookup(client: TestClient):
         assert expected_sub in body["recommendations"][0]["product"]["product_name"]
 
 
+def test_humanized_greetings_and_thanks(client: TestClient):
+    r_hi = client.post("/api/chat", json={"message": "Hello!"})
+    assert r_hi.status_code == 200
+    assert "htl co. india solution advisor" in r_hi.json()["assistant_message"]["content"].lower()
+
+    r_about = client.post("/api/chat", json={"session_id": r_hi.json()["session_id"], "message": "Tell me about HTL Co. India"})
+    assert r_about.status_code == 200
+    assert "bangalore" in r_about.json()["assistant_message"]["content"].lower()
+
+    r_thx = client.post("/api/chat", json={"session_id": r_hi.json()["session_id"], "message": "Thank you"})
+    assert r_thx.status_code == 200
+    assert "welcome" in r_thx.json()["assistant_message"]["content"].lower()
+
+
+

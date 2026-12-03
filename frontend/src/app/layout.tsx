@@ -14,8 +14,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="flex min-h-screen flex-col bg-[#F6F7FA] text-[#191919]">
         <Navbar />
         <main className="flex-1">{children}</main>
-        <footer className="no-print border-t border-[#EAECF1] bg-white px-4 py-3 text-center text-[11px] leading-relaxed text-[#747474]">
-          <div className="mx-auto max-w-6xl">
+        <footer className="no-print border-t border-[#EAECF1] bg-white px-4 py-3.5 text-center text-xs leading-relaxed text-[#747474] sm:text-sm">
+          <div className="mx-auto max-w-[1600px]">
             AI-generated suggestions are intended to help structure requirements. Product suitability, technical specifications, compatibility, availability, pricing and implementation must be confirmed by HTL Co. India Pvt. Ltd. The AI does not provide a binding quotation or final engineering recommendation.
           </div>
         </footer>

@@ -293,8 +293,8 @@ def needs_vague_clarification(req: StructuredRequirement, user_message: str, tur
             return (
                 True,
                 [
-                    "What are you looking to inspect?",
-                    "Is this for R&D/lab evaluation or production throughput?",
+                    "What are you mainly looking to inspect — photomasks, wafers, display panels, or metal 3D-printed parts?",
+                    "And is this for an R&D lab or a production environment?",
                 ],
                 ["Photomasks", "Wafers", "FPD Panels / Displays", "Printed metal / 3D parts", "Not sure"],
             )
@@ -303,8 +303,8 @@ def needs_vague_clarification(req: StructuredRequirement, user_message: str, tur
             return (
                 True,
                 [
-                    "What type of photomask inspection are you looking for?",
-                    "Do you know the mask format (e.g., 5\"–9\" semiconductor reticle vs up to G10 FPD mask)?",
+                    "Got it — for photomasks, what kind of inspection do you need most (defect AOI, critical dimension, or registration)?",
+                    "If you know the mask size (for example, 5\"–9\" semiconductor reticles vs large G10 display masks), that helps narrow it down too.",
                 ],
                 ["Photomask defect inspection (AOI)", "Critical dimension (CD) measurement", "Registration / pattern position", "Mask defect repair", "Not sure — show all mask tools"],
             )
@@ -312,7 +312,7 @@ def needs_vague_clarification(req: StructuredRequirement, user_message: str, tur
         if req.substrate == "Wafer" and (any(k in t for k in ["inspect", "checking"]) or "inspection" in (req.application or "").lower()) and not req.inspection_type and turn_count <= 2:
             return (
                 True,
-                ["What type of wafer inspection or characterization do you need?"],
+                ["Got it, you're working with wafers. Are you looking for optical pattern/contact-hole defect inspection, thin-film thickness mapping, or electrostatic (ESD) monitoring?"],
                 ["Pattern / contact-hole defect AOI", "Thin-film thickness & wafer mapping", "Electrostatic charge (ESD) monitoring", "Not sure"],
             )
 
@@ -320,7 +320,7 @@ def needs_vague_clarification(req: StructuredRequirement, user_message: str, tur
         if any(k in t for k in ["lithography", "patterning"]) and not any(k in t for k in ["maskless", "mask aligner", "nanoimprint", "mask writer", "uv", "laser", "3 µm", "0.8 µm", "100 nm", "prototyping", "production"]) and turn_count <= 2:
             return (
                 True,
-                ["Which lithography approach fits your workflow best?"],
+                ["We cover a few different lithography approaches at HTL. Which direction fits your process best?"],
                 ["Maskless direct-write lithography (R&D / rapid prototyping)", "UV Mask Aligner (4\"–12\" wafer contact/proximity)", "Nanoimprint lithography (down to ~100 nm)", "Industrial Photomask Writer", "Not sure"],
             )
 
@@ -329,8 +329,8 @@ def needs_vague_clarification(req: StructuredRequirement, user_message: str, tur
             return (
                 True,
                 [
-                    "What scale and application are you targeting for metal additive manufacturing?",
-                    "Are you looking to buy equipment or do you need precision job-work manufacturing?",
+                    "Happy to help with metal additive manufacturing. What kind of part size and accuracy are you aiming for?",
+                    "Also, are you looking to purchase a machine, or would contract job-work printing make more sense to start?",
                 ],
                 ["Micron-scale metal parts (20–30 µm features)", "Mid-size precision LPBF parts / alloy R&D", "Large aerospace/industrial parts or cladding repair (DED)", "Refractory metals / stress-free Electron Beam AM", "Job-work / contract printing service"],
             )
@@ -339,7 +339,7 @@ def needs_vague_clarification(req: StructuredRequirement, user_message: str, tur
     if pathway == "software" and not req.software_requirement and turn_count <= 2:
         return (
             True,
-            ["What type of software are you looking to develop with HTL?"],
+            ["Our software teams work across everything from embedded machine firmware to AI vision and factory integration. Which area is closest to what you need?"],
             ["Equipment control & embedded firmware", "HMI / Supervisory SCADA dashboard", "Image processing & machine vision", "AI/ML (defect classification / predictive maintenance)", "SECS/GEM & system integration", "Custom web / backend / cloud application", "Not sure"],
         )
 
@@ -360,7 +360,7 @@ def needs_vague_clarification(req: StructuredRequirement, user_message: str, tur
         return (
             True,
             [
-                "I'd be glad to help structure your requirement. Could you tell me a little more about what you're trying to build, inspect, coat, repair, or automate?",
+                "Of course — you don't need exact product names to start. Tell me a little about what you're trying to inspect, fabricate, automate, or build, and we'll figure it out together.",
             ],
             [
                 "Semiconductor photomask or wafer inspection",

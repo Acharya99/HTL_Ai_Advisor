@@ -49,6 +49,21 @@ def _log_knowledge_gap(session_id: str, query_text: str, gap_reason: str, catego
             )
 
 
+def _is_greeting_or_thanks(text: str) -> str | None:
+    t = text.lower().strip(" !.?,'\"")
+    greetings = {"hi", "hello", "hey", "good morning", "good afternoon", "good evening", "hii", "helo", "namaste"}
+    thanks = {"thanks", "thank you", "thank you so much", "thx", "ok thanks", "okay thanks", "great thanks"}
+    about_htl = {"who are you", "what does htl do", "about htl", "tell me about htl", "about company", "where is htl located"}
+    if t in greetings or any(t.startswith(g + " ") for g in ["hi ", "hello ", "hey "]):
+        if len(t.split()) <= 3:
+            return "greeting"
+    if t in thanks:
+        return "thanks"
+    if any(p in t for p in about_htl):
+        return "about_htl"
+    return None
+
+
 def _is_commercial_or_unverified_question(text: str) -> bool:
     t = text.lower()
     return any(
@@ -257,8 +272,52 @@ async def process_chat_turn(req_body: ChatRequest) -> ChatResponse:
     structured_sections: dict[str, Any] = {}
     reply_lines: list[str] = []
 
+    # --- 0. Natural Greeting / Thanks / About HTL ---
+    social = _is_greeting_or_thanks(req_body.message)
+    if social == "greeting":
+        stage = "clarifying"
+        reply_lines = [
+            "Hi there! Great to connect with you. I'm your HTL Co. India Solution Advisor.",
+            "",
+            "Think of me as your first point of contact before speaking with our engineers — whether you're exploring photomask or wafer inspection, maskless lithography, ALD deposition, metal 3D printing, or custom equipment software and AI.",
+            "",
+            "What are you currently working on or trying to solve?",
+        ]
+        suggested_replies = [
+            "Photomask or wafer inspection",
+            "Lithography & maskless patterning",
+            "Equipment software, AI or SECS/GEM",
+            "Metal 3D printing",
+        ]
+    elif social == "about_htl":
+        stage = "clarifying"
+        reply_lines = [
+            "I'd love to share a quick overview! HTL Co. India Pvt. Ltd. is a wholly owned subsidiary of HTL Co. Japan Ltd. (founded in 1994), operating in India since 2012.",
+            "",
+            "We have our head office and dedicated Class 1000–10000 cleanroom lab in Bangalore, plus a software development center in Kolkata — and we're ISO 9001:2015 certified and a proud SEMI member.",
+            "",
+            "On the hardware side, we supply and support lithography, photomask inspection & repair, ALD/MLD deposition, ESD monitoring, and metal 3D printing systems. On the software side, our teams build EOI-AI defect classification, machine vision, embedded firmware, SCADA/SECS-GEM integration, and custom applications.",
+            "",
+            "Which area can I help you explore today?",
+        ]
+        suggested_replies = [
+            "Show me hardware & semiconductor equipment",
+            "Tell me about HTL software & AI",
+            "Tell me about semiconductor training",
+            "Connect with HTL Sales",
+        ]
+    elif social == "thanks":
+        handoff_ready = True
+        stage = "handoff"
+        reply_lines = [
+            "You're very welcome — happy to help! Whenever you're ready, you'll find your structured requirement summary and direct email/call options in the Connect with HTL tab on the right.",
+            "",
+            "If another question pops up later, just drop it right here.",
+        ]
+        suggested_replies = ["Connect with HTL Sales", "Request a call", "Start new requirement"]
+
     # --- 1. Handle explicit pricing / availability / unverified parameter queries ---
-    if _is_commercial_or_unverified_question(req_body.message):
+    elif _is_commercial_or_unverified_question(req_body.message):
         _log_knowledge_gap(session_id, req_body.message, "Commercial/unverified parameter requested (pricing/lead-time/stock/warranty)", pathway)
         structured_sections = {
             "understanding": "You are asking about commercial terms, pricing, availability, delivery lead times, or unverified specifications.",
@@ -269,11 +328,11 @@ async def process_chat_turn(req_body: ChatRequest) -> ChatResponse:
             "next_step": "Please connect directly with HTL Co. India's sales/technical team for official quotations, availability, and configuration validation.",
         }
         reply_lines = [
-            "I don't have enough verified information to answer that accurately.",
+            "That's a fair question — I want to be upfront with you: I don't have enough verified information to answer that accurately.",
             "",
-            "HTL's public catalogue does not publish pricing, lead times, stock availability, or contractual warranties, and I cannot invent commercial commitments.",
+            "HTL doesn't publish pricing, stock levels, delivery lead times, or contractual terms in the public catalogue, and I never want to guess or quote numbers that aren't confirmed.",
             "",
-            "**Recommended Next Step:** Please connect with the HTL Co. India sales/technical team (`sales@htlco.co.in` / `+91-80-41717618`) or use **Connect with HTL Sales** / **Request a Call** below.",
+            "Our sales and technical team (sales@htlco.co.in / +91-80-41717618) can give you exact availability and an official quotation once they review your requirements. You can also use Connect with HTL Sales or Request a Call on the right.",
         ]
         handoff_ready = True
         stage = "handoff"
@@ -289,11 +348,11 @@ async def process_chat_turn(req_body: ChatRequest) -> ChatResponse:
             "next_step": "Review the comparison matrix in the right panel and connect with HTL Sales for application-specific validation.",
         }
         reply_lines = [
-            f"### Product Comparison ({names})",
-            "I have generated a verified side-by-side comparison in the **Comparison Matrix** panel on the right.",
-            "Any parameters not published in HTL's documentation are marked **\"Not specified in available HTL documentation\"** rather than estimated.",
+            f"Sure — I've put together a side-by-side comparison for {names} in the Recommended Solutions panel on the right.",
             "",
-            "**Next Step:** Connect with HTL's technical/sales team to validate final fit for your substrate and throughput.",
+            "Wherever a specification isn't published in HTL's documentation, I've marked it clearly as \"Not specified in available HTL documentation\" instead of guessing.",
+            "",
+            "Take a look at how they stack up, and if you'd like our engineers to confirm which one fits your exact substrate and throughput, just click Connect with HTL.",
         ]
         handoff_ready = True
         stage = "comparison"
@@ -308,11 +367,10 @@ async def process_chat_turn(req_body: ChatRequest) -> ChatResponse:
             "next_step": "Share whichever details you know — or click 'Talk to sales' if you prefer HTL's engineers to scope them directly.",
         }
         reply_lines = [
-            "### Information That Helps Narrow Your Requirement",
-            "Sharing any of the following details improves the preliminary match:",
+            "Good question — sharing just a few of these details will help me narrow this down further for you:",
             *[f"• {p}" for p in pending],
             "",
-            "If some parameters are still undecided, that's completely fine — HTL's technical team can help finalize them during consultation.",
+            "Don't worry if some of these aren't finalized yet. Even partial details help, or we can hand this over to HTL's technical team to scope with you directly.",
         ]
         suggested_replies = ["Show me suitable machines", "Talk to sales", "Request a call"]
 
@@ -325,15 +383,11 @@ async def process_chat_turn(req_body: ChatRequest) -> ChatResponse:
             "next_step": "Your structured requirement brief is ready in the Sales Handoff panel on the right. Complete your contact details to generate the email or request a call.",
         }
         reply_lines = [
-            "### Your Requirement Has Been Structured",
-            "I have prepared your requirement summary, preliminary HTL solution context, and validation checklist in the **Sales Handoff** panel on the right.",
+            "I've got everything structured for you in the Connect with HTL tab on the right.",
             "",
-            "From there you can:",
-            "• **Generate / Send Sales Email** (routed to the relevant HTL team)",
-            "• **Request a Call** with an HTL representative",
-            "• **Download Requirement Summary** (PDF/Print or CRM JSON)",
+            "From there, you can generate a clean email draft routed to the right HTL team, request a callback at a time that works for you, or download your requirement summary as a PDF or JSON file.",
             "",
-            "*Disclaimer: These are AI-generated preliminary suggestions. Final suitability, specifications, availability, and pricing must be validated by HTL Co. India Pvt. Ltd.*",
+            "Quick reminder: these recommendations are AI-generated preliminary suggestions, so HTL's engineers will validate final suitability, availability, and pricing with you directly.",
         ]
         suggested_replies = ["Explain this technology", "Start new requirement"]
 
@@ -347,14 +401,15 @@ async def process_chat_turn(req_body: ChatRequest) -> ChatResponse:
             "next_step": "Connect with HTL Sales for an engineering walkthrough or sample evaluation.",
         }
         reply_lines = [
-            f"### Technology Overview: {top.product_name}",
+            f"Sure! Here's a quick breakdown of how {top.product_name} works:",
+            "",
             f"{top.description}",
             "",
-            "**Core Technologies:** " + (", ".join(top.technology) or "Verified in HTL catalogue"),
-            "**Key Capabilities:**",
+            "Core technologies: " + (", ".join(top.technology) or "Verified in HTL catalogue"),
+            "Where it shines:",
             *[f"• {c}" for c in top.key_capabilities[:4]],
             "",
-            f"*Source: {top.source_title} ({top.source_url})*",
+            f"You can read more on HTL's official page ({top.source_url}), or connect with our engineers if you'd like to discuss your exact process.",
         ]
         handoff_ready = True
         suggested_replies = ["Compare these two" if len(prev_recs) >= 2 else "What information do you need?", "Talk to sales", "Request a call"]
@@ -372,9 +427,9 @@ async def process_chat_turn(req_body: ChatRequest) -> ChatResponse:
             "next_step": "Discuss custom engineering, software integration, or partner sourcing directly with HTL.",
         }
         reply_lines = [
-            "I couldn't identify a sufficiently verified HTL solution from the available information.",
+            "I want to be honest — I couldn't identify a sufficiently verified HTL solution from the available information for that exact requirement.",
             "",
-            "Your requirement may still be addressable through a custom solution, integration, software development, or a technology partner. Please share your requirement with the HTL technical team.",
+            "That said, HTL regularly handles custom engineering, equipment/software integration, and global partner sourcing, so it may still be worth sharing your requirement directly with our technical team.",
         ]
         suggested_replies = ["Talk to sales", "Request a call"]
 
@@ -388,12 +443,15 @@ async def process_chat_turn(req_body: ChatRequest) -> ChatResponse:
                 "clarifying_questions": clarifying_qs,
                 "next_step": "Select an option or reply with a few details so I can identify relevant HTL technologies.",
             }
+            ack = (
+                f"Got it — working with {requirement.substrate.lower()}s definitely helps narrow things down."
+                if requirement.substrate
+                else "I'd be glad to help you find the right fit — no need to know exact model names up front."
+            )
             reply_lines = [
-                "### Understanding",
-                "I can help narrow this down to the most relevant HTL technologies.",
+                ack,
                 "",
-                "### Clarifying Questions",
-                *[f"• {q}" for q in clarifying_qs],
+                *clarifying_qs,
             ]
             suggested_replies = vague_options
 
@@ -413,23 +471,23 @@ async def process_chat_turn(req_body: ChatRequest) -> ChatResponse:
                 "next_step": consulting_brief.recommended_next_step,
             }
             reply_lines = [
-                "### Preliminary AI-Generated Analysis (Strategy & Consulting)",
-                f"**1. Problem Understanding:** {consulting_brief.problem_understanding}",
-                f"**2. Current State:** {consulting_brief.current_state}",
-                "**3. Potential HTL Technology Areas:**",
+                "That sounds like a strategic initiative — I've put together a preliminary AI-generated framework in the right panel to help organize the discussion.",
+                "",
+                f"Here's how I'm reading your goal: {consulting_brief.problem_understanding}",
+                "",
+                "Relevant HTL technology areas that may come into play:",
                 *[f"• {area}" for area in consulting_brief.potential_technology_areas[:4]],
                 "",
-                "**4. Information Required for HTL Specialists:**",
+                "To take this further, our specialists would typically review:",
                 *[f"• {info}" for info in consulting_brief.information_required[:3]],
                 "",
-                "*Note: This is a preliminary AI-generated analysis, not formal engineering consulting from HTL. Your requirement involves strategic and technical decisions that require expert validation.*",
+                "Please keep in mind this is a preliminary AI-generated analysis rather than formal consulting advice from HTL — I'd recommend connecting with our team to validate your roadmap.",
             ]
             suggested_replies = ["Connect with HTL Sales", "Request a call", "Show me suitable machines"]
 
         # --- 9. Software / AI / Integration Pathway ---
         elif pathway in {"software", "integration"}:
             software_architecture = _build_software_architecture(requirement, req_body.message)
-            # Also check if hardware equipment is mentioned for a combined solution
             recommendations = recommend_products(requirement, req_body.message, max_results=2) if any(k in t for k in ["machine", "equipment", "inspection", "mask", "wafer", "repair", "printer"]) else []
             combined_solution = build_combined_solution(requirement, recommendations)
             stage = "recommendation"
@@ -445,16 +503,15 @@ async def process_chat_turn(req_body: ChatRequest) -> ChatResponse:
                 "next_step": "Connect with HTL's Software / AI / Integration engineering team to scope interfaces and POC.",
             }
             reply_lines = [
-                "### Understanding",
-                f"You are looking for **{software_architecture.software_domain}** capabilities.",
+                f"Got it — you're looking at {software_architecture.software_domain}. Our software teams in Bangalore, Kolkata, and Japan build these systems regularly under our ISO 9001:2015 engineering workflow.",
                 "",
-                "### Potential HTL Software & Integration Divisions",
-                *[f"• **{layer['htl_division']}** — {layer['scope']}" for layer in software_architecture.proposed_layers],
+                "Here are the HTL groups that line up best with your scope:",
+                *[f"• {layer['htl_division']} — {layer['scope']}" for layer in software_architecture.proposed_layers],
                 "",
-                "### Parameters Needed for Technical Scoping",
+                "To scope this accurately, our software architects would want to know:",
                 *[f"• {p}" for p in software_architecture.pending_technical_inputs],
                 "",
-                "*AI-generated preliminary recommendation. Final architecture, timeline, and commercial scope must be validated by HTL Co. India's software/technical team.*",
+                "This is an AI-generated preliminary recommendation — connect with HTL's software/technical team on the right when you're ready to review interfaces or plan a pilot.",
             ]
             suggested_replies = ["Connect with HTL Sales", "Request a call", "What information do you need?"]
 
@@ -471,10 +528,11 @@ async def process_chat_turn(req_body: ChatRequest) -> ChatResponse:
                 "next_step": f"Connect with HTL ({'training@htlco.co.in' if pathway == 'training' else 'sales@htlco.co.in'}).",
             }
             reply_lines = [
-                f"### HTL {pathway.title()} Capabilities",
-                *[f"• **{s['name']}** — {s['description']}" for s in matched_svcs],
+                f"Sure — here is how HTL supports {pathway}:",
                 "",
-                "**Next Step:** Connect with the HTL team for schedule, syllabus, or AMC scope details.",
+                *[f"• {s['name']} — {s['description']}" for s in matched_svcs],
+                "",
+                "If you'd like upcoming batch dates, custom syllabus details, or an AMC service proposal, just click Connect with HTL on the right.",
             ]
             suggested_replies = ["Connect with HTL Sales", "Request a call"]
 
@@ -503,9 +561,10 @@ async def process_chat_turn(req_body: ChatRequest) -> ChatResponse:
                 handoff_ready = True
                 top = recommendations[0]
                 top_specs_lines = [
-                    f"• **{sk}:** {sv}"
+                    f"• {sk}: {sv}"
                     for sk, sv in list((top.product.technical_specifications or {}).items())[:5]
                 ]
+                alt_recs = recommendations[1:]
                 structured_sections = {
                     "understanding": f"Requirement profile: {requirement.application or 'Semiconductor / Industrial Equipment'} ({requirement.substrate or 'substrate to be confirmed'}).",
                     "clarifying_questions": [f"Confirm: {p}" for p in confidence.pending_parameter_names[:3]] if confidence.pending_parameter_names else [],
@@ -514,19 +573,22 @@ async def process_chat_turn(req_body: ChatRequest) -> ChatResponse:
                     "limitations": top.limitations.unknown_parameters[:4],
                     "next_step": "Connect with HTL Co. India's sales/technical team for final technical validation, availability, and pricing.",
                 }
+                unsure_ack = (
+                    "No problem at all if the finer technical numbers aren't finalized yet — most teams start from the application first. "
+                    if user_unsure
+                    else ""
+                )
                 reply_lines = [
-                    "### Understanding",
-                    f"Based on the information you've provided, the following **AI-generated preliminary recommendation(s)** from HTL's verified catalogue appear relevant:",
+                    f"{unsure_ack}From what you've shared, {top.product.product_name} ({top.product.category}) looks like the strongest preliminary match.",
                     "",
-                    "### Potential HTL Solutions",
-                    *[f"• **{r.rank_label}: {r.product.product_name}** ({r.product.category}) — {r.why_it_matches[0] if r.why_it_matches else r.product.description}" for r in recommendations],
-                    *(["", f"### Verified Specifications ({top.product.product_name})", *top_specs_lines] if top_specs_lines else []),
+                    f"Why it fits: {top.why_it_matches[0] if top.why_it_matches else top.product.description}",
+                    *(["", f"Verified highlights for {top.product.product_name}:", *top_specs_lines] if top_specs_lines else []),
+                    *(["", "Other HTL options worth considering:", *[f"• {r.product.product_name} — {r.why_it_matches[0] if r.why_it_matches else r.product.category}" for r in alt_recs]] if alt_recs else []),
                     "",
-                    "### Important Limitations & Validation Required",
-                    *[f"• {u}" for u in top.limitations.unknown_parameters[:4]],
+                    "Before making a final decision, here are the key points we should double-check with HTL's engineering team:",
+                    *[f"• {u}" for u in top.limitations.unknown_parameters[:3]],
                     "",
-                    "### Next Step",
-                    "These are **AI-generated preliminary suggestions** based on HTL's public knowledge base. For final technical validation, availability, pricing, and solution selection, please connect with the **HTL Co. India sales/technical team**.",
+                    "As a quick heads-up, this is an AI-generated preliminary recommendation. For final technical validation, availability, and pricing, our HTL Co. India sales/technical team would be glad to walk through your exact process with you.",
                 ]
                 suggested_replies = []
                 if len(recommendations) >= 2:

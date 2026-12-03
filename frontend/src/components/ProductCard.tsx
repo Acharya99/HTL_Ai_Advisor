@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Check, ChevronDown, ChevronUp, ExternalLink, Layers } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, ExternalLink, Layers } from "lucide-react";
 import { ProductRecommendation, ProductRecord } from "@/lib/types";
 
 interface ProductCardProps {
   recommendation: ProductRecommendation;
+  index?: number;
   selectedForCompare: boolean;
   onToggleCompare: (productId: string) => void;
   onViewDetails: (product: ProductRecord) => void;
@@ -14,6 +15,7 @@ interface ProductCardProps {
 
 export function ProductCard({
   recommendation,
+  index = 0,
   selectedForCompare,
   onToggleCompare,
   onViewDetails,
@@ -26,13 +28,18 @@ export function ProductCard({
   const isBest = rank_label === "Best Match";
 
   return (
-    <div className="overflow-hidden rounded-xl border border-[#EAECF1] bg-white shadow-sm transition hover:border-[#3970FF]/40">
+    <div
+      style={{ animationDelay: `${index * 95}ms` }}
+      className="group animate-fade-up overflow-hidden rounded-2xl border border-[#EAECF1] bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#3970FF]/60 hover:shadow-lg hover:shadow-[#3970FF]/10"
+    >
       {/* Minimal Header */}
-      <div className="flex items-center justify-between border-b border-[#EAECF1] bg-[#F6F7FA]/70 px-5 py-2.5">
+      <div className="flex items-center justify-between border-b border-[#EAECF1] bg-[#F6F7FA]/80 px-5 py-2.5">
         <div className="flex items-center gap-2">
           <span
             className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
-              isBest ? "bg-[#3970FF] text-white" : "bg-[#EAECF1] text-[#333333]"
+              isBest
+                ? "animate-soft-glow bg-[#3970FF] text-white"
+                : "bg-[#EAECF1] text-[#333333]"
             }`}
           >
             {rank_label}
@@ -40,7 +47,7 @@ export function ProductCard({
           <span className="text-[11px] text-[#747474]">AI-generated preliminary recommendation</span>
         </div>
 
-        <label className="flex cursor-pointer items-center gap-1.5 text-xs text-[#747474] hover:text-[#191919]">
+        <label className="flex cursor-pointer items-center gap-1.5 rounded-full px-2 py-0.5 text-xs text-[#747474] transition-colors hover:bg-white hover:text-[#191919]">
           <input
             type="checkbox"
             checked={selectedForCompare}
@@ -54,13 +61,13 @@ export function ProductCard({
       <div className="p-5">
         <div className="flex flex-col gap-5 sm:flex-row">
           {/* Clean Product Thumbnail */}
-          <div className="flex h-32 w-full shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#EAECF1] bg-[#F6F7FA] sm:w-44">
+          <div className="flex h-36 w-full shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#EAECF1] bg-[#F6F7FA] sm:w-44">
             {primaryImage && !imgError ? (
               <img
                 src={primaryImage}
                 alt={product.product_name}
                 onError={() => setImgError(true)}
-                className="h-full w-full object-contain p-2.5"
+                className="h-full w-full object-contain p-2.5 transition-transform duration-500 ease-out group-hover:scale-105"
               />
             ) : (
               <div className="flex flex-col items-center justify-center p-3 text-center text-[#878991]">
@@ -71,21 +78,23 @@ export function ProductCard({
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="text-xs font-medium text-[#3970FF]">
+            <div className="text-sm font-medium text-[#3970FF]">
               {product.category}
               {product.manufacturer ? ` • ${product.manufacturer}` : ""}
             </div>
-            <h3 className="mt-0.5 text-lg font-bold text-[#0D1427]">{product.product_name}</h3>
-            <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-[#4c4c4c]">
+            <h3 className="mt-0.5 text-xl font-bold text-[#0D1427] transition-colors duration-200 group-hover:text-[#3970FF] sm:text-2xl">
+              {product.product_name}
+            </h3>
+            <p className="mt-2 line-clamp-2 text-base leading-relaxed text-[#4c4c4c]">
               {product.description}
             </p>
 
             {/* Concise Why it Matches */}
             {why_it_matches.length > 0 && (
-              <ul className="mt-3 space-y-1 text-xs text-[#333333]">
+              <ul className="mt-3 space-y-1.5 text-sm text-[#333333] sm:text-[15px]">
                 {why_it_matches.slice(0, 3).map((reason, i) => (
-                  <li key={i} className="flex items-start gap-1.5">
-                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  <li key={i} className="flex items-start gap-2">
+                    <Check className="mt-1 h-4 w-4 shrink-0 text-emerald-600" />
                     <span>{reason}</span>
                   </li>
                 ))}
@@ -93,7 +102,7 @@ export function ProductCard({
             )}
 
             {best_suited_for.length > 0 && (
-              <p className="mt-2.5 text-xs text-[#747474]">
+              <p className="mt-2.5 text-sm text-[#747474]">
                 <span className="font-medium text-[#333333]">Applications:</span>{" "}
                 {best_suited_for.slice(0, 2).join(" • ")}
               </p>
@@ -101,15 +110,15 @@ export function ProductCard({
           </div>
         </div>
 
-        {/* Clean Expandable Limitation & Validation Disclosure */}
-        <div className="mt-4 rounded-lg border border-amber-200/80 bg-amber-50/50 px-3.5 py-2.5">
+        {/* Smooth Expandable Limitation & Validation Disclosure */}
+        <div className="mt-4 rounded-xl border border-amber-200/80 bg-amber-50/50 px-3.5 py-2.5 transition-colors hover:bg-amber-50/90">
           <button
             type="button"
             onClick={() => setShowLimitations((v) => !v)}
             className="flex w-full items-center justify-between text-left text-xs font-medium text-amber-900"
           >
             <span className="flex items-center gap-1.5">
-              <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
               <span>
                 Validation required ({limitations.unknown_parameters.length} items) —{" "}
                 <span className="font-normal text-amber-800">
@@ -117,37 +126,43 @@ export function ProductCard({
                 </span>
               </span>
             </span>
-            {showLimitations ? (
-              <ChevronUp className="h-4 w-4 shrink-0 text-amber-700" />
-            ) : (
-              <ChevronDown className="h-4 w-4 shrink-0 text-amber-700" />
-            )}
+            <ChevronDown
+              className={`h-4 w-4 shrink-0 text-amber-700 transition-transform duration-300 ${
+                showLimitations ? "rotate-180" : ""
+              }`}
+            />
           </button>
 
-          {showLimitations && (
-            <div className="mt-2.5 space-y-2 border-t border-amber-200/70 pt-2.5 text-xs text-slate-700">
-              {limitations.verified_capabilities.length > 0 && (
+          <div
+            className={`grid transition-all duration-300 ease-out ${
+              showLimitations ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+            }`}
+          >
+            <div className="overflow-hidden">
+              <div className="mt-2.5 space-y-2 border-t border-amber-200/70 pt-2.5 text-xs text-slate-700">
+                {limitations.verified_capabilities.length > 0 && (
+                  <div>
+                    <span className="font-semibold text-[#0D1427]">Verified capability: </span>
+                    <span>{limitations.verified_capabilities[0]}</span>
+                  </div>
+                )}
+                {limitations.inferred_suitability.length > 0 && (
+                  <div>
+                    <span className="font-semibold text-[#0D1427]">Inferred suitability: </span>
+                    <span>{limitations.inferred_suitability[0]}</span>
+                  </div>
+                )}
                 <div>
-                  <span className="font-semibold text-[#0D1427]">Verified capability: </span>
-                  <span>{limitations.verified_capabilities[0]}</span>
+                  <span className="font-semibold text-amber-950">Unknown / Validation required:</span>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4 text-amber-950">
+                    {limitations.unknown_parameters.map((u, i) => (
+                      <li key={i}>{u}</li>
+                    ))}
+                  </ul>
                 </div>
-              )}
-              {limitations.inferred_suitability.length > 0 && (
-                <div>
-                  <span className="font-semibold text-[#0D1427]">Inferred suitability: </span>
-                  <span>{limitations.inferred_suitability[0]}</span>
-                </div>
-              )}
-              <div>
-                <span className="font-semibold text-amber-950">Unknown / Validation required:</span>
-                <ul className="mt-1 list-disc space-y-0.5 pl-4 text-amber-950">
-                  {limitations.unknown_parameters.map((u, i) => (
-                    <li key={i}>{u}</li>
-                  ))}
-                </ul>
               </div>
             </div>
-          )}
+          </div>
         </div>
 
         {/* Clean Action Footer */}
@@ -171,14 +186,14 @@ export function ProductCard({
             <button
               type="button"
               onClick={() => onViewDetails(product)}
-              className="rounded-lg border border-[#D6D8E0] bg-white px-3.5 py-1.5 text-xs font-medium text-[#191919] transition hover:border-[#3970FF] hover:text-[#3970FF]"
+              className="rounded-lg border border-[#D6D8E0] bg-white px-4 py-2 text-xs font-medium text-[#191919] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#3970FF] hover:text-[#3970FF] sm:text-sm"
             >
               View Details
             </button>
             <button
               type="button"
               onClick={onTalkToSales}
-              className="rounded-lg bg-[#3970FF] px-4 py-1.5 text-xs font-medium text-white transition hover:bg-[#295be0]"
+              className="rounded-lg bg-[#3970FF] px-4 py-2 text-xs font-medium text-white shadow-sm shadow-[#3970FF]/20 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#295be0] active:scale-[0.98] sm:text-sm"
             >
               Talk to HTL Sales
             </button>
