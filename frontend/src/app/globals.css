@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --htl-navy: #0D1427;
+  --htl-blue: #3970FF;
+  --htl-surface: #F6F7FA;
+  --htl-border: #EAECF1;
+  --htl-text: #191919;
+  --htl-muted: #747474;
+}
+
+body {
+  background-color: #F6F7FA;
+  color: #191919;
+  font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

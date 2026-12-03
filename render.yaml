@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: htl-ai-advisor-backend
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: APP_ENV
+        value: production
+      - key: AI_PROVIDER
+        value: deterministic
+      - key: HTL_GENERAL_SALES_EMAIL
+        value: sales@htlco.co.in
+      - key: HTL_INFO_EMAIL
+        value: htlinfo@htlco.co.in
+      - key: HTL_TRAINING_EMAIL
+        value: training@htlco.co.in
+      - key: ADMIN_USERNAME
+        value: htl_admin
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: ADMIN_SESSION_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: "*"
